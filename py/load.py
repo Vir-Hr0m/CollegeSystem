@@ -3,7 +3,8 @@ from pathlib import Path
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CPP_PROGRAM = ROOT_DIR / "cpp" / "storage.exe"
+CPP_PROGRAM = ROOT_DIR / "cpp" / "storage"
+
 
 def cpp_command (command, *args, input_data=None):
     result = subprocess.run (

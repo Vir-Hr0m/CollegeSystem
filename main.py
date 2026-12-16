@@ -1,26 +1,72 @@
 import flet as ft
 import flet_datatable2 as fdt
+from py.load import (
+    show_students,
+    add_student,
+    delete_student,
+    find_student,
+    add_grade,
+    average_grade,
+    student_rating,
+    best_students,
+    group_statistics,
+    load_grades
+)
 
+print(show_students())
+print(load_grades())
+print(student_rating())
 
 def main(page:ft.Page):
     page.title='College System'
 
-    data=[[1,2,3,[1,2,3],5,6],[7,8,9,[4,5,6],11,12],[4,5,6,[7,8,9],8,9]]
+    data=[]
+    def update():
+        grades=load_grades()
+        data=show_students()
+        rate=student_rating()
+        for id,i in enumerate(data):
+            grade=[]
+            for m in grades:
+                if i[0]==m[0]:
+                    grade.append(m[2])
+            data[id].append(', '.join(grade))
+            data[id].append(average_grade(i[0]))
+            n=0
+            for i2 in rate:
+                n+=1
+                if i2[0]==i[0]:
+                    data[id].append(n)
+
+    update()
 
     dial=ft.AlertDialog()
+    con=[]
 
-    def add_student(e):
+    def student_add(e):
         pass
 
     def search_student(e):
+        con.clear()
         def close(e):
             dial.open=False
             page.update()
-        dial.title=ft.TextField(label='Введите имя или id')
+        def change(e):
+            con.clear()
+            for i in data:
+                if find.value!='':
+                    try:
+                        find_id = int(find.value)
+                        if find_id==i[0]:
+                            con.append(ft.TextButton(f'ID: {i[0]}, ФИО: {i[1]}.'))
+                    except ValueError:
+                        if find.value.lower() in i[1].lower():
+                            con.append(ft.TextButton(f'ID: {i[0]}, ФИО: {i[1]}.'))
+            page.update()
+        find=ft.TextField(label='Введите имя или id',autofocus=True,on_change=change)
+        dial.title=find
         dial.content=ft.Container(
-            content=[
-                
-            ]
+            content=ft.Column(con,scroll=ft.ScrollMode.AUTO)
         )
         dial.actions=[ft.IconButton(icon=ft.Icons.CLOSE,on_click=close)]
         if dial not in page.overlay:
@@ -59,7 +105,7 @@ def main(page:ft.Page):
         columns=[
             fdt.DataColumn2(ft.Text('ID'),on_sort=sort,fixed_width=70),
             fdt.DataColumn2(ft.Text('ФИО'),on_sort=sort,fixed_width=300),
-            fdt.DataColumn2(ft.Text('Возвраст'),fixed_width=150),
+            fdt.DataColumn2(ft.Text('Возраст'),fixed_width=150),
             fdt.DataColumn2(ft.Text('Оценки')),
             fdt.DataColumn2(ft.Text('Ср. оценка'),on_sort=sort,fixed_width=150),
             fdt.DataColumn2(ft.Text('Рейтинг'),on_sort=sort,fixed_width=150)
@@ -73,7 +119,7 @@ def main(page:ft.Page):
             controls=[
                 ft.Row(
                     controls=[
-                        ft.TextButton('Добавить студента',on_click=add_student),
+                        ft.TextButton('Добавить студента',on_click=student_add),
                         ft.TextButton('Поиск студента',on_click=search_student),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN
