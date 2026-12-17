@@ -205,7 +205,7 @@ def main(page:ft.Page):
                         on_tap=lambda e, sid=row[0]: open_grades(sid)
                     ),
                     ft.DataCell(
-                        ft.Text(str(row[4])),
+                        ft.Text(str(round(row[4]))),
                         on_tap=lambda e, sid=row[0]: open_grades(sid)
                     ),
                     ft.DataCell(
@@ -248,7 +248,7 @@ def main(page:ft.Page):
                 ft.Row(
                     controls=[
                         ft.TextButton('Добавить студента',on_click=student_add),
-                        ft.Text(value=(f'Всего студентов: {group_statistics()['total']}. Средняя оценка: {group_statistics()['total']}')),
+                        ft.Text(value=(f'Всего студентов: {group_statistics()['total']}. Средняя оценка: {group_statistics()['average']}')),
                         ft.TextButton('Поиск студента',on_click=search_student),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN
