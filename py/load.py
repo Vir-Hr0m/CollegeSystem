@@ -116,8 +116,6 @@ def save_grades(grades):
 
 
 def validate_student(student_id, fio, age, students):
-    if not fio.strip():
-        return False, "Введите ФИО"
 
     if not (15 <= age <= 100):
         return False, "Возраст должен быть от 15 до 100 лет"

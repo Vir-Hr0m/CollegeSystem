@@ -4,47 +4,88 @@ from py.load import (
     show_students,
     add_student,
     delete_student,
-    find_student,
     add_grade,
     average_grade,
     student_rating,
-    best_students,
     group_statistics,
     load_grades
 )
 
-print(show_students())
-print(load_grades())
-print(student_rating())
 
 def main(page:ft.Page):
     page.title='College System'
 
-    data=[]
     def update():
-        grades=load_grades()
-        data=show_students()
-        rate=student_rating()
-        for id,i in enumerate(data):
-            grade=[]
-            for m in grades:
-                if i[0]==m[0]:
-                    grade.append(m[2])
-            data[id].append(', '.join(grade))
-            data[id].append(average_grade(i[0]))
-            n=0
-            for i2 in rate:
-                n+=1
-                if i2[0]==i[0]:
-                    data[id].append(n)
+        grades = load_grades()
+        data = show_students()
+        rate = student_rating()
+        for row in data:
+            student_id = row[0]
+            marks = [g[1] for g in grades if g[0] == student_id]
+            row.append(', '.join(map(str, marks)) or 'Оценок нет')
+            row.append(average_grade(student_id))
+            place = next((n for n, r in enumerate(rate, 1) if r[0] == student_id), 0)
+            row.append(place)
+        return data
 
-    update()
+    data=update()
 
     dial=ft.AlertDialog()
     con=[]
 
     def student_add(e):
-        pass
+        con.clear()
+        def close(e):
+            dial.open=False
+            page.update()
+        def add(e):
+            nonlocal data
+            name.error = None
+            age.error = None
+
+            if not name.value.strip():
+                name.error = 'Вы не ввели значение'
+            elif not age.value:
+                age.error = 'Вы не ввели значение'
+            elif not age.value.isdecimal():
+                age.error = 'Возраст должен быть числом'
+
+            if name.error or age.error:
+                tick.color = ft.Colors.RED
+            else:
+                new_id = max((int(s[0]) for s in data), default=-1) + 1
+                check = add_student(new_id, name.value.strip(), int(age.value))
+                if check[0]:
+                    tick.color = ft.Colors.GREEN
+                    data = update()
+                    table.rows = get_rows(data)
+                else:
+                    tick.color = ft.Colors.RED
+            page.update()
+        dial.title='Добавить студента'
+        name=ft.TextField(label='Введите имя')
+        age=ft.TextField(label='Введите возвраст',keyboard_type=ft.KeyboardType.NUMBER)
+        tick=ft.Icon(ft.Icons.CIRCLE,color=ft.Colors.GREY_400)
+        dial.content=ft.Container(
+            height=300,
+            content=ft.Column(
+                controls=[
+                    name,
+                    age,
+                    ft.Row(
+                        controls=[
+                            ft.TextButton('Добавить',on_click=add),
+                            tick
+                        ]
+                    )
+                ]
+            )
+        )
+        dial.actions=[ft.IconButton(icon=ft.Icons.CLOSE,on_click=close)]
+        if dial not in page.overlay:
+            page.overlay.append(dial)
+        dial.open=True
+        page.update()
 
     def search_student(e):
         con.clear()
@@ -58,14 +99,21 @@ def main(page:ft.Page):
                     try:
                         find_id = int(find.value)
                         if find_id==i[0]:
-                            con.append(ft.TextButton(f'ID: {i[0]}, ФИО: {i[1]}.'))
+                            con.append(ft.TextButton(
+                                f'ID: {i[0]}, ФИО: {i[1]}.',
+                                on_click=lambda e, sid=i[0]: open_grades(sid),
+                            ))
                     except ValueError:
                         if find.value.lower() in i[1].lower():
-                            con.append(ft.TextButton(f'ID: {i[0]}, ФИО: {i[1]}.'))
+                            con.append(ft.TextButton(
+                                f'ID: {i[0]}, ФИО: {i[1]}.',
+                                on_click=lambda e, sid=i[0]: open_grades(sid),
+                            ))
             page.update()
         find=ft.TextField(label='Введите имя или id',autofocus=True,on_change=change)
         dial.title=find
         dial.content=ft.Container(
+            height=600,
             content=ft.Column(con,scroll=ft.ScrollMode.AUTO)
         )
         dial.actions=[ft.IconButton(icon=ft.Icons.CLOSE,on_click=close)]
@@ -74,16 +122,92 @@ def main(page:ft.Page):
         dial.open=True
         page.update()
 
+    def open_grades(student_id):
+        def close(e):
+            dial.open = False
+            page.update()
+
+        def current_grades():
+            marks = [str(g[1]) for g in load_grades() if g[0] == student_id]
+            return ', '.join(marks) or 'Оценок нет'
+
+        def add_point(e):
+            nonlocal data
+            value = field.value.strip()
+            if int(value)<0 and int(value)>0:
+                field.error = '0-100'
+            else:
+                check = add_grade(student_id, int(value))
+                if check[0]:
+                    field.error = None
+                    field.value = ''
+                    grades_text.value = current_grades()
+                    data = update()
+                    table.rows = get_rows(data)
+                else:
+                    field.error = 'Ошибка'
+            page.update()
+
+        def delete(e):
+            nonlocal data
+            delete_student(student_id)
+            data=update()
+            table.rows=get_rows(data)
+            dial.open=False
+            page.update()
+
+        name = next(s[1] for s in data if s[0] == student_id)
+        grades_text = ft.Text(current_grades())
+        field = ft.TextField(
+            width=80,
+            dense=True,
+            keyboard_type=ft.KeyboardType.NUMBER,
+            on_submit=add_point,
+        )
+
+        dial.title = ft.Text(name)
+        dial.content = ft.Column(
+            tight=True,
+            controls=[
+                grades_text,
+                ft.Row([field, ft.IconButton(icon=ft.Icons.ADD, on_click=add_point)]),
+                ft.TextButton('Удалить студента',on_click=delete)
+            ],
+        )
+        dial.actions = [ft.IconButton(icon=ft.Icons.CLOSE, on_click=close)]
+        if dial not in page.overlay:
+            page.overlay.append(dial)
+        dial.open = True
+        page.update()
+
     def get_rows(rows_data):
         return [
             ft.DataRow(
                 cells=[
-                    ft.DataCell(ft.Text(str(row[0]))),
-                    ft.DataCell(ft.Text(str(row[1]))),
-                    ft.DataCell(ft.Text(str(row[2]))),
-                    ft.DataCell(ft.Text(str(row[3]))),
-                    ft.DataCell(ft.Text(str(row[4]))),
-                    ft.DataCell(ft.Text(str(row[5]))),
+                    ft.DataCell(
+                        ft.Text(str(row[0])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
+                    ft.DataCell(
+                        ft.Text(str(row[1])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
+                    ft.DataCell(
+                        ft.Text(str(row[2])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
+                    ft.DataCell(
+                        ft.Text(str(row[3])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
+                    ft.DataCell(
+                        ft.Text(str(row[4])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
+                    ft.DataCell(
+                        ft.Text(str(row[5])),
+                        on_tap=lambda e, sid=row[0]: open_grades(sid)
+                    ),
                 ]
             )
             for row in rows_data
@@ -107,7 +231,7 @@ def main(page:ft.Page):
             fdt.DataColumn2(ft.Text('ФИО'),on_sort=sort,fixed_width=300),
             fdt.DataColumn2(ft.Text('Возраст'),fixed_width=150),
             fdt.DataColumn2(ft.Text('Оценки')),
-            fdt.DataColumn2(ft.Text('Ср. оценка'),on_sort=sort,fixed_width=150),
+            fdt.DataColumn2(ft.Text('Ср. оценка'),fixed_width=150),
             fdt.DataColumn2(ft.Text('Рейтинг'),on_sort=sort,fixed_width=150)
         ],
         rows=get_rows(data)
@@ -120,6 +244,7 @@ def main(page:ft.Page):
                 ft.Row(
                     controls=[
                         ft.TextButton('Добавить студента',on_click=student_add),
+                        ft.Text(value=(f'Всего студентов: {group_statistics()['total']}. Средняя оценка: {group_statistics()['total']}')),
                         ft.TextButton('Поиск студента',on_click=search_student),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN
