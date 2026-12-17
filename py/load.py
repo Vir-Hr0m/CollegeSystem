@@ -234,3 +234,18 @@ def group_statistics():
         "average": round(group_average, 2)
     }
 
+
+def delete_grade(student_id, grade):
+    grades = load_grades()
+
+    for item in grades:
+        if int(item[0]) == student_id and int(item[1]) == grade:
+            grades.remove(item)
+
+            if save_grades(grades):
+                return True, "Оценка удалена"
+
+            return False, "Ошибка сохранения"
+
+    return False, "Оценка не найдена"
+    
