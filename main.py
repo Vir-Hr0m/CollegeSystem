@@ -8,7 +8,8 @@ from py.load import (
     average_grade,
     student_rating,
     group_statistics,
-    load_grades
+    load_grades,
+    delete_grade
 )
 
 
@@ -151,6 +152,9 @@ def main(page:ft.Page):
         def delete(e):
             nonlocal data
             delete_student(student_id)
+            for i in load_grades():
+                if i[0]==student_id:
+                    delete_grade(student_id,i[1])
             data=update()
             table.rows=get_rows(data)
             dial.open=False
